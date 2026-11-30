@@ -170,36 +170,6 @@ export function Section({
   );
 }
 
-export function Switch({
-  label,
-  checked,
-  onChange,
-  help,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  help?: string;
-}) {
-  const id = useId();
-  return (
-    <div className="switch-row">
-      <label htmlFor={id} className="switch-label">
-        <span>{label}</span>
-        {help && <small className="muted">{help}</small>}
-      </label>
-      <input
-        id={id}
-        type="checkbox"
-        role="switch"
-        className="switch"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-    </div>
-  );
-}
-
 export function SelectField<T extends string | number>({
   label,
   value,

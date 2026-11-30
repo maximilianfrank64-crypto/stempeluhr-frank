@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { calcShift } from '../../core/calc';
 import { formatClock, formatDuration, formatTime } from '../../core/format';
-import { getStatus, openBreak } from '../../core/punch';
+import { getStatus } from '../../core/punch';
 import { buildReport } from '../../core/report';
 import { dayKey, periodRange } from '../../core/periods';
 import type { Stamp } from '../../core/types';
@@ -31,7 +31,7 @@ export function HomeScreen() {
   const settings = useSettings();
   const shifts = useApp((s) => s.shifts);
   const active = useApp(selectActive);
-  const { punchIn, punchOut, startBreak, endBreak, setDayNote } = useApp.getState();
+  const { punchIn, punchOut, setDayNote } = useApp.getState();
   const [busy, setBusy] = useState(false);
   const [askNote, setAskNote] = useState(false);
   const status = getStatus(active);
@@ -52,9 +52,8 @@ export function HomeScreen() {
   };
 
   // The big timer shows real elapsed time (a rounded-up start would make it look frozen);
-  // today/week totals below use the report rules (rounding, auto-break).
+  // today/week totals below use the report rules (including the day break rule).
   const current = active ? calcShift(active, { useRaw: true, now }) : null;
-  const currentBreak = active ? openBreak(active) : undefined;
 
   const minuteNow = Math.floor(now / 60_000);
   const { today, week } = useMemo(() => {
@@ -95,12 +94,6 @@ export function HomeScreen() {
             '\u00A0'
           )}
         </div>
-        {currentBreak && (
-          <div className="break-timer">
-            <Icon name="coffee" width={18} height={18} /> {t('punch.breakTime')}{' '}
-            {formatClock(now - currentBreak.start.raw)}
-          </div>
-        )}
       </div>
 
       <div className="punch-buttons">
@@ -115,27 +108,15 @@ export function HomeScreen() {
             <span>{t('punch.in')}</span>
           </button>
         ) : (
-          <>
-            <button
-              type="button"
-              className="punch-btn punch-out"
-              onClick={mustAsk ? () => setAskNote(true) : run(punchOut)}
-              disabled={busy}
-            >
-              <Icon name="stop" width={36} height={36} />
-              <span>{t('punch.out')}</span>
-            </button>
-            <button
-              type="button"
-              className={`punch-btn punch-break ${status === 'break' ? 'is-on-break' : ''}`}
-              onClick={run(status === 'break' ? endBreak : startBreak)}
-              disabled={busy}
-              aria-pressed={status === 'break'}
-            >
-              <Icon name={status === 'break' ? 'play' : 'coffee'} width={32} height={32} />
-              <span>{status === 'break' ? t('punch.breakEnd') : t('punch.breakStart')}</span>
-            </button>
-          </>
+          <button
+            type="button"
+            className="punch-btn punch-out"
+            onClick={mustAsk ? () => setAskNote(true) : run(punchOut)}
+            disabled={busy}
+          >
+            <Icon name="stop" width={36} height={36} />
+            <span>{t('punch.out')}</span>
+          </button>
         )}
       </div>
 
@@ -148,12 +129,6 @@ export function HomeScreen() {
           <span className="stat-label">{t('punch.week')}</span>
           <span className="stat-value">{dur(week.netMs)}</span>
         </div>
-        {current && current.breakMs > 0 && (
-          <div className="stat">
-            <span className="stat-label">{t('punch.breakTime')}</span>
-            <span className="stat-value">{dur(current.breakMs)}</span>
-          </div>
-        )}
       </div>
 
       <DayAddressField date={noteDate} />

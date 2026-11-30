@@ -5,17 +5,14 @@ import type { Break, PunchStatus, RoundingRules, Shift, Stamp } from './types';
  * Punch clock state machine. Pure functions: they take the current shift and
  * return a new one; the caller persists it.
  *
- *   off ──punchIn──▶ working ──startBreak──▶ break
- *    ▲                 │  ▲                    │
- *    └────punchOut─────┘  └─────endBreak───────┘
- *    ▲                                         │
- *    └──────────punchOut (ends break first)────┘
+ *   off ──punchIn──▶ working ──punchOut──▶ off
+ *
+ * There are no manual breaks any more (see DAY_RULE in calc.ts). Shifts recorded by
+ * older versions may still contain them, possibly one that is still running.
  */
 
 export class PunchError extends Error {
-  constructor(
-    public readonly code: 'already-working' | 'not-working' | 'not-on-break' | 'on-break',
-  ) {
+  constructor(public readonly code: 'already-working' | 'not-working' | 'not-on-break') {
     super(code);
     this.name = 'PunchError';
   }
@@ -32,8 +29,7 @@ export function openBreak(shift: Shift): Break | undefined {
 }
 
 export function getStatus(active: Shift | undefined | null): PunchStatus {
-  if (!active || active.end !== null) return 'off';
-  return openBreak(active) ? 'break' : 'working';
+  return !active || active.end !== null ? 'off' : 'working';
 }
 
 export function punchIn(
@@ -55,28 +51,13 @@ export function punchIn(
   };
 }
 
-export function startBreak(
-  shift: Shift | undefined | null,
-  now: number,
-  rules: RoundingRules,
-  id: string = newId(),
-): Shift {
-  const status = getStatus(shift);
-  if (status === 'off' || !shift) throw new PunchError('not-working');
-  if (status === 'break') throw new PunchError('on-break');
-  return normalizeShift({
-    ...shift,
-    breaks: [...shift.breaks, { id, start: makeStamp(now, rules.breakStart), end: null }],
-    updatedAt: now,
-  });
-}
-
+/** Ends a break an older version left running. */
 export function endBreak(
   shift: Shift | undefined | null,
   now: number,
   rules: RoundingRules,
 ): Shift {
-  if (!shift || getStatus(shift) !== 'break') throw new PunchError('not-on-break');
+  if (!shift || !openBreak(shift)) throw new PunchError('not-on-break');
   return normalizeShift({
     ...shift,
     breaks: shift.breaks.map((b) =>
@@ -86,16 +67,15 @@ export function endBreak(
   });
 }
 
-/** Ends the shift. A running break is ended at the same moment first. */
+/** Ends the shift. A running break is ended at the same moment. */
 export function punchOut(
   shift: Shift | undefined | null,
   now: number,
   rules: RoundingRules,
 ): Shift {
   if (!shift || getStatus(shift) === 'off') throw new PunchError('not-working');
-  const withBreakEnded = getStatus(shift) === 'break' ? endBreak(shift, now, rules) : shift;
   return normalizeShift({
-    ...withBreakEnded,
+    ...shift,
     end: makeStamp(now, rules.out),
     updatedAt: now,
   });

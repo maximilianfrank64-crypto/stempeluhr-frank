@@ -71,16 +71,16 @@ Dateinamen: `Stunden_Woche_2026-10-31_bis_2026-11-06.xlsx`,
 
 Eine Zeile pro Schicht, pro Mitarbeiter eine Zeile `SUMME` am Ende.
 
-| Spalte                          | Bedeutung                                                                |
-| ------------------------------- | ------------------------------------------------------------------------ |
-| Mitarbeiter, Datum, Tag         | wer, wann                                                                |
-| Beginn, Ende                    | exakte Uhrzeit, nicht gerundet                                           |
-| Pause (Min)                     | erfasste Pause, plus automatischer Abzug, falls in der App eingeschaltet |
-| Stunden                         | Arbeitszeit dezimal, leer wenn nicht ausgestempelt                       |
-| Baustelle und Arbeiten          | Pflichtfeld aus der App                                                  |
-| Rapport (Std), Rapport Arbeiten | Rapportarbeiten des Tages; 0 = bewusst „Nein“ gesagt                     |
-| GPS Ein, GPS Aus                | Google-Maps-Link zum Standort beim Stempeln                              |
-| Hinweis                         | alles, wo nachgefragt werden sollte                                      |
+| Spalte                          | Bedeutung                                                         |
+| ------------------------------- | ----------------------------------------------------------------- |
+| Mitarbeiter, Datum, Tag         | wer, wann                                                         |
+| Beginn, Ende                    | exakte Uhrzeit, nicht gerundet                                    |
+| Pause (Min)                     | ab 01.12.2026 feste Pausenregel (Mo bis Do); davor erfasste Pause |
+| Stunden                         | Arbeitszeit dezimal, leer wenn nicht ausgestempelt                |
+| Baustelle und Arbeiten          | Pflichtfeld aus der App                                           |
+| Rapport (Std), Rapport Arbeiten | Rapportarbeiten des Tages; 0 = bewusst „Nein“ gesagt              |
+| GPS Ein, GPS Aus                | Google-Maps-Link zum Standort beim Stempeln                       |
+| Hinweis                         | alles, wo nachgefragt werden sollte                               |
 
 Mögliche Hinweise: „automatisch um 23:59 ausgestempelt, bitte nachfragen“ (vergessen
 auszustempeln, die echte Zeit steht oft in der Notiz), „nicht ausgestempelt, bitte

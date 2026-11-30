@@ -50,7 +50,7 @@ Blatt `Stunden`, eine Zeile pro Schicht. Am Ende jedes Mitarbeiters steht eine Z
 | Mitarbeiter | Name, wie ihn der Mitarbeiter in der App eingetragen hat |
 | Datum, Tag | Arbeitstag (TT.MM.JJJJ) und Wochentag |
 | Beginn, Ende | exakte Uhrzeit, **nicht gerundet** |
-| Pause (Min) | Pause in Minuten, inklusive automatischem Pausenabzug, falls eingeschaltet |
+| Pause (Min) | Pause in Minuten; ab 01.12.2026 feste Pausenregel (Mo bis Do, über 6 Std) |
 | Stunden | Arbeitszeit dezimal (7,5 = 7 Std 30 Min); leer, wenn nicht ausgestempelt |
 | Arbeit und Positionen | was gemacht wurde, jeden Tag neu geschrieben (Pflichtfeld). Die Baustelle steht in „Adresse“ |
 | Adresse | Adresse der Baustelle, wie der Mitarbeiter sie eingetragen hat |

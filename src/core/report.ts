@@ -1,4 +1,4 @@
-import { calcShift, type Interval } from './calc';
+import { calcShift, dayRuleDeductions, type Interval } from './calc';
 import { dayEnd, dayKey, dayKeysInRange, dayStart, monthKey, weekKey, weekNumber } from './periods';
 import { stampTime } from './rounding';
 import type { DateRange, Settings, Shift } from './types';
@@ -93,9 +93,10 @@ export function buildReport(
   const useRaw = true;
   const calcOpts = { useRaw, now, autoBreak: settings.autoBreak };
   const byDay = new Map<string, ShiftRow[]>();
+  const deductions = dayRuleDeductions(allShifts, useRaw);
 
   for (const s of shiftsInRange(allShifts, range, useRaw)) {
-    const c = calcShift(s, calcOpts);
+    const c = calcShift(s, { ...calcOpts, dayDeductionMs: deductions.get(s.id) });
     const row: ShiftRow = {
       id: s.id,
       start: c.start,

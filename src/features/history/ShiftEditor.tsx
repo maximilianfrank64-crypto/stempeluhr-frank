@@ -7,7 +7,6 @@ import {
   type ShiftForm,
 } from '../../core/edit';
 import { formatTime } from '../../core/format';
-import { newId } from '../../core/punch';
 import { NO_ROUNDING } from '../../core/rounding';
 import type { Shift } from '../../core/types';
 import { selectActive, useApp } from '../../store/appStore';
@@ -44,8 +43,6 @@ export function ShiftEditor({
 
   const isRunning = shift?.end === null;
   const patch = (p: Partial<ShiftForm>) => setForm((f) => ({ ...f, ...p }));
-  const patchBreak = (i: number, p: Partial<ShiftForm['breaks'][number]>) =>
-    setForm((f) => ({ ...f, breaks: f.breaks.map((b, j) => (j === i ? { ...b, ...p } : b)) }));
 
   const save = async () => {
     const res = shiftFromForm(form, {
@@ -154,58 +151,6 @@ export function ShiftEditor({
               })}
             </p>
           )}
-
-          <fieldset className="breaks">
-            <legend>{t('editor.breaks')}</legend>
-            {form.breaks.map((b, i) => (
-              <div className="break-row" key={b.id}>
-                <div className="field">
-                  <label htmlFor={`ed-bs-${i}`}>
-                    {t('editor.breakFrom')} {nextDayHint(b.start)}
-                  </label>
-                  <input
-                    id={`ed-bs-${i}`}
-                    type="time"
-                    value={b.start}
-                    onChange={(e) => patchBreak(i, { start: e.target.value })}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor={`ed-be-${i}`}>
-                    {t('editor.breakTo')} {nextDayHint(b.end)}
-                  </label>
-                  <input
-                    id={`ed-be-${i}`}
-                    type="time"
-                    value={b.end}
-                    onChange={(e) => patchBreak(i, { end: e.target.value })}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label={t('editor.removeBreak')}
-                  onClick={() =>
-                    setForm((f) => ({ ...f, breaks: f.breaks.filter((_, j) => j !== i) }))
-                  }
-                >
-                  <Icon name="trash" />
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              className="btn btn-small"
-              onClick={() =>
-                setForm((f) => ({
-                  ...f,
-                  breaks: [...f.breaks, { id: newId(), start: '12:00', end: '12:30' }],
-                }))
-              }
-            >
-              <Icon name="plus" width={18} height={18} /> {t('editor.addBreak')}
-            </button>
-          </fieldset>
 
           <div className="field">
             <label htmlFor="ed-note">{t('editor.note')}</label>

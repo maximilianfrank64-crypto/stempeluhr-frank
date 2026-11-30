@@ -26,19 +26,24 @@ describe('app store persistence', () => {
     expect(stored.shifts).toHaveLength(1);
     expect(stored.shifts[0]!.end).toBeNull();
 
-    await useApp.getState().startBreak();
-    stored = await loadAll();
-    expect(getStatus(stored.shifts[0])).toBe('break');
-
     // Simulate an app restart: reload state from IndexedDB.
     useApp.setState({ shifts: [] });
     await useApp.getState().init();
-    expect(getStatus(selectActive(useApp.getState()))).toBe('break');
+    expect(getStatus(selectActive(useApp.getState()))).toBe('working');
 
     await useApp.getState().punchOut();
     stored = await loadAll();
     expect(getStatus(stored.shifts[0])).toBe('off');
-    expect(stored.shifts[0]!.breaks[0]!.end).not.toBeNull();
+  });
+
+  it('ends a break an older version left running', async () => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    await db.shifts.put(shift(start.getTime(), null, [[start.getTime(), null]], { id: 'pause' }));
+    await useApp.getState().init();
+    const s = selectActive(useApp.getState())!;
+    expect(s.breaks[0]!.end).not.toBeNull();
+    expect((await loadAll()).shifts[0]!.breaks[0]!.end).not.toBeNull();
   });
 
   it('day notes are saved, trimmed, survive a restart, and empty text removes them', async () => {

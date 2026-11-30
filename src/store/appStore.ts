@@ -55,8 +55,6 @@ interface AppState {
   housekeeping: () => Promise<void>;
   punchIn: () => Promise<void>;
   punchOut: () => Promise<void>;
-  startBreak: () => Promise<void>;
-  endBreak: () => Promise<void>;
   saveShift: (shift: Shift) => Promise<void>;
   removeShift: (id: string) => Promise<void>;
   /**
@@ -121,7 +119,7 @@ export const useApp = create<AppState>()((set, get) => {
     void get().flushOutbox();
   };
 
-  const queueShift = (shift: Shift) => queue([shiftItem(shift, get().settings, Date.now())]);
+  const queueShift = (shift: Shift) => queue([shiftItem(shift, get().settings, Date.now(), get().shifts)]);
 
   /**
    * Record where the phone is for a punch (always, once sending is set up). Runs
@@ -223,6 +221,13 @@ export const useApp = create<AppState>()((set, get) => {
         await putAndPublish(closed);
         await queueShift(closed);
       }
+      // There is no button to stop a break any more: end one an older version left running.
+      const active = selectActive(get());
+      if (active && punch.openBreak(active)) {
+        const ended = punch.endBreak(active, now, NO_ROUNDING);
+        await putAndPublish(ended);
+        await queueShift(ended);
+      }
       // Only the phone's copy is cleaned up; nothing is sent, the office keeps its records.
       const firstKept = retentionStart(now);
       const old = get().shifts.filter((s) => s.end !== null && dayKey(s.start.raw) < firstKept);
@@ -254,12 +259,6 @@ export const useApp = create<AppState>()((set, get) => {
       const next = await transition((a, now) => punch.punchOut(a, now, NO_ROUNDING));
       await queueShift(next);
       void locate(next.id, 'endLocation');
-    }),
-    startBreak: guard(async () => {
-      await queueShift(await transition((a, now) => punch.startBreak(a, now, NO_ROUNDING)));
-    }),
-    endBreak: guard(async () => {
-      await queueShift(await transition((a, now) => punch.endBreak(a, now, NO_ROUNDING)));
     }),
 
     saveShift: guard(async (shift) => {

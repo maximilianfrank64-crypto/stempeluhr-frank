@@ -1,4 +1,4 @@
-import { calcShift } from './calc';
+import { calcShift, dayRuleDeductions } from './calc';
 import { hoursDecimal } from './format';
 import { dayKey } from './periods';
 import type { CompanySettings, DayNote, GeoResult, Rapport, Settings, Shift } from './types';
@@ -57,8 +57,20 @@ export function itemKey(item: SyncItem): string {
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
-export function shiftItem(shift: Shift, settings: Settings, now: number): SyncItem {
-  const c = calcShift(shift, { useRaw: true, now, autoBreak: settings.autoBreak });
+export function shiftItem(
+  shift: Shift,
+  settings: Settings,
+  now: number,
+  /** All shifts on the phone: the day rule looks at the whole day. */
+  allShifts: Shift[] = [],
+): SyncItem {
+  const day = [...allShifts.filter((s) => s.id !== shift.id), shift];
+  const c = calcShift(shift, {
+    useRaw: true,
+    now,
+    autoBreak: settings.autoBreak,
+    dayDeductionMs: dayRuleDeductions(day, true).get(shift.id),
+  });
   return {
     kind: 'shift',
     id: shift.id,
@@ -109,7 +121,7 @@ export function backlogItems(
   const from = dayKey(new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime());
   const items: SyncItem[] = shifts
     .filter((s) => dayKey(s.start.raw) >= from)
-    .map((s) => shiftItem(s, settings, now));
+    .map((s) => shiftItem(s, settings, now, shifts));
   for (const [date, n] of Object.entries(dayNotes)) {
     if (date >= from) items.push(dayNoteItem(date, n));
   }

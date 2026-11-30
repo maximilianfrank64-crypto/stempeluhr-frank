@@ -5,12 +5,14 @@ Stundenzettel auf Papier. Abgeleitet von [punch-clock](https://github.com/maximi
 
 ## Was die App macht
 
-- **Ein- und ausstempeln** mit einem Tipp, Pausen, Verlauf, Export (CSV, Excel, PDF …).
+- **Ein- und ausstempeln** mit einem Tipp, Verlauf, Export (CSV, Excel, PDF …).
 - **Exakte Zeiten:** keine Rundung, kein Soll, kein Lohn. Das entscheidet das Büro.
 - **Pflichtangaben beim Ausstempeln:** „Baustelle und Arbeiten“ und die Frage „Gab es heute
   Rapportarbeiten?“ (bewusst Ja oder Nein, bei Ja Stunden und was gemacht wurde).
 - **Automatisch ausgestempelt um 23:59**, wenn jemand es vergisst, mit Hinweis fürs Büro.
-- **Automatischer Pausenabzug** (in den Einstellungen einschaltbar).
+- **Feste Pausenregel** ab 01.12.2026: Montag bis Donnerstag werden einmal am Tag 30 Minuten
+  abgezogen, wenn mehr als 6 Stunden gestempelt sind. Freitag bis Sonntag kein Abzug. Ältere
+  Tage bleiben, wie sie erfasst wurden.
 - **Senden ans Büro** (freiwillig): Mit Name und Firmenschlüssel geht jeder Stempel samt
   Standort beim Ein- und Ausstempeln an einen n8n-Webhook. Ohne Netz wartet die App und
   sendet später. Ohne Einrichtung bleibt alles auf dem Handy.

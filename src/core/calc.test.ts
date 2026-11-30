@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR, MIN, at, shift } from '../test/helpers';
-import { autoBreakDeduction, calcShift, mergedLength } from './calc';
+import { autoBreakDeduction, calcShift, dayRuleDeductions, mergedLength } from './calc';
 
 const opts = (now = at(2026, 10, 14, 20)) => ({ useRaw: false, now });
 
@@ -72,6 +72,48 @@ describe('auto break', () => {
     expect(c.recordedBreakMs).toBe(10 * MIN);
     expect(c.autoBreakMs).toBe(20 * MIN);
     expect(c.netMs).toBe(8.5 * HOUR);
+  });
+});
+
+describe('day break rule (from 2026-12-01)', () => {
+  const now = at(2026, 12, 10);
+  /** One closed shift on a December 2026 day, from 07:00. */
+  const day = (d: number, h: number, mi = 0) => shift(at(2026, 12, d, 7), at(2026, 12, d, h, mi));
+  const total = (list: ReturnType<typeof day>[]) =>
+    [...dayRuleDeductions(list, true).values()].reduce((a, b) => a + b, 0);
+
+  it('Monday to Thursday, only over 6 hours', () => {
+    expect(total([day(1, 13)])).toBe(0); // Tuesday, exactly 6 h
+    expect(total([day(1, 13, 1)])).toBe(30 * MIN);
+    expect(total([day(3, 16)])).toBe(30 * MIN); // Thursday
+    expect(total([day(7, 16)])).toBe(30 * MIN); // Monday
+  });
+
+  it('nothing on Friday, Saturday, Sunday', () => {
+    expect(total([day(4, 16), day(5, 16), day(6, 16)])).toBe(0);
+  });
+
+  it('once per day, from the longest shift', () => {
+    const a = shift(at(2026, 12, 1, 7), at(2026, 12, 1, 11));
+    const b = shift(at(2026, 12, 1, 12), at(2026, 12, 1, 15));
+    expect([...dayRuleDeductions([b, a], true)]).toEqual([[a.id, 30 * MIN]]);
+  });
+
+  it('leaves older days and running shifts alone', () => {
+    expect(total([shift(at(2026, 11, 30, 7), at(2026, 11, 30, 16))])).toBe(0);
+    const open = shift(at(2026, 12, 1, 7), null);
+    expect(total([open])).toBe(0);
+    expect(calcShift(open, { useRaw: true, now, dayDeductionMs: 30 * MIN }).breakMs).toBe(0);
+  });
+
+  it('ignores recorded breaks and the old setting', () => {
+    const s = shift(at(2026, 12, 4, 7), at(2026, 12, 4, 16), [
+      [at(2026, 12, 4, 12), at(2026, 12, 4, 13)],
+    ]);
+    const autoBreak = { enabled: true, minutes: 45, afterHours: 6 };
+    const c = calcShift(s, { useRaw: true, now, autoBreak });
+    expect(c.breakMs).toBe(0);
+    expect(c.netMs).toBe(9 * HOUR);
   });
 });
 

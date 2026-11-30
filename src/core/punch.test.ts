@@ -8,10 +8,9 @@ import {
   normalizeShift,
   punchIn,
   punchOut,
-  startBreak,
 } from './punch';
 import { NO_ROUNDING } from './rounding';
-import type { RoundingRules } from './types';
+import type { RoundingRules, Shift } from './types';
 
 // The engine still supports rounding; the company app always passes NO_ROUNDING.
 const rules: RoundingRules = {
@@ -22,10 +21,16 @@ const rules: RoundingRules = {
 };
 const plain = NO_ROUNDING;
 
+/** A running break as older versions stored it. */
+const withOpenBreak = (s: Shift, ms: number): Shift => ({
+  ...s,
+  breaks: [...s.breaks, { id: 'b', start: { raw: ms, rounded: ms }, end: null }],
+});
+
 describe('auto punch out at 23:59', () => {
   it('ends a forgotten shift at 23:59 of its day, ends the break, marks it', () => {
     let s = punchIn(undefined, at(2026, 10, 12, 7, 3), plain, 'x');
-    s = startBreak(s, at(2026, 10, 12, 12), plain, 'b');
+    s = withOpenBreak(s, at(2026, 10, 12, 12));
     expect(autoCloseStale(s, at(2026, 10, 12, 23, 59), plain)).toBeNull();
     const closed = autoCloseStale(s, at(2026, 10, 13, 6, 30), plain)!;
     expect(closed.end?.raw).toBe(at(2026, 10, 12, 23, 59));
@@ -41,18 +46,12 @@ describe('auto punch out at 23:59', () => {
 });
 
 describe('punch state machine', () => {
-  it('off → working → break → working → off', () => {
+  it('off → working → off', () => {
     expect(getStatus(undefined)).toBe('off');
     let s = punchIn(undefined, at(2026, 10, 14, 7, 47), rules, 'a');
     expect(getStatus(s)).toBe('working');
     expect(hm(s.start.rounded)).toBe('07:45');
     expect(hm(s.start.raw)).toBe('07:47');
-
-    s = startBreak(s, at(2026, 10, 14, 12, 0), rules, 'b1');
-    expect(getStatus(s)).toBe('break');
-    s = endBreak(s, at(2026, 10, 14, 12, 30), rules);
-    expect(getStatus(s)).toBe('working');
-    expect(s.breaks).toHaveLength(1);
 
     s = punchOut(s, at(2026, 10, 14, 15, 55), rules);
     expect(getStatus(s)).toBe('off');
@@ -60,9 +59,17 @@ describe('punch state machine', () => {
     expect(hm(s.end!.raw)).toBe('15:55');
   });
 
+  it('ends a break left running by an older version', () => {
+    let s = punchIn(undefined, at(2026, 10, 14, 8, 0), plain);
+    s = withOpenBreak(s, at(2026, 10, 14, 12, 0));
+    expect(getStatus(s)).toBe('working');
+    s = endBreak(s, at(2026, 10, 14, 12, 30), plain);
+    expect(s.breaks[0]!.end!.raw).toBe(at(2026, 10, 14, 12, 30));
+  });
+
   it('punching out during a break ends the break first', () => {
     let s = punchIn(undefined, at(2026, 10, 14, 8, 0), plain);
-    s = startBreak(s, at(2026, 10, 14, 12, 0), plain);
+    s = withOpenBreak(s, at(2026, 10, 14, 12, 0));
     s = punchOut(s, at(2026, 10, 14, 12, 20), plain);
     expect(getStatus(s)).toBe('off');
     expect(s.breaks[0]!.end!.raw).toBe(at(2026, 10, 14, 12, 20));
@@ -74,16 +81,6 @@ describe('punch state machine', () => {
     expect(() => punchIn(s, at(2026, 10, 14, 8, 1), plain)).toThrow(PunchError);
     expect(() => endBreak(s, at(2026, 10, 14, 8, 1), plain)).toThrow(PunchError);
     expect(() => punchOut(undefined, at(2026, 10, 14, 8, 1), plain)).toThrow(PunchError);
-    expect(() => startBreak(undefined, at(2026, 10, 14, 8, 1), plain)).toThrow(PunchError);
-    const onBreak = startBreak(s, at(2026, 10, 14, 9, 0), plain);
-    expect(() => startBreak(onBreak, at(2026, 10, 14, 9, 1), plain)).toThrow(PunchError);
-  });
-
-  it('supports several breaks per shift', () => {
-    let s = punchIn(undefined, at(2026, 10, 14, 8, 0), plain);
-    s = endBreak(startBreak(s, at(2026, 10, 14, 10, 0), plain), at(2026, 10, 14, 10, 15), plain);
-    s = endBreak(startBreak(s, at(2026, 10, 14, 12, 0), plain), at(2026, 10, 14, 12, 30), plain);
-    expect(s.breaks).toHaveLength(2);
   });
 });
 
@@ -105,16 +102,15 @@ describe('rounding that would invert times', () => {
   });
 
   it('clamps breaks into the rounded shift', () => {
-    let s = punchIn(undefined, at(2026, 10, 14, 7, 50), upIn); // rounded 8:00
-    s = startBreak(s, at(2026, 10, 14, 7, 52), upIn); // before rounded start
-    s = endBreak(s, at(2026, 10, 14, 8, 10), upIn);
-    expect(s.breaks[0]!.start.rounded).toBe(s.start.rounded);
-    expect(s.breaks[0]!.start.raw).toBe(at(2026, 10, 14, 7, 52));
+    const s = punchIn(undefined, at(2026, 10, 14, 7, 50), upIn); // rounded 8:00
+    const n = normalizeShift(withOpenBreak(s, at(2026, 10, 14, 7, 52))); // before rounded start
+    expect(n.breaks[0]!.start.rounded).toBe(s.start.rounded);
+    expect(n.breaks[0]!.start.raw).toBe(at(2026, 10, 14, 7, 52));
   });
 
   it('normalizeShift closes a dangling break at the shift end', () => {
     const base = punchIn(undefined, at(2026, 10, 14, 8, 0), plain);
-    const withBreak = startBreak(base, at(2026, 10, 14, 12, 0), plain);
+    const withBreak = withOpenBreak(base, at(2026, 10, 14, 12, 0));
     const end = at(2026, 10, 14, 13);
     const n = normalizeShift({ ...withBreak, end: { raw: end, rounded: end } });
     expect(n.breaks[0]!.end!.raw).toBe(end);

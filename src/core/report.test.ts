@@ -81,6 +81,20 @@ describe('buildReport', () => {
     expect(r.listedDays[0]!.shifts[0]!.end).toBeNull();
   });
 
+  it('applies the day break rule from 2026-12-01 in day and week totals', () => {
+    const list = [
+      shift(at(2026, 11, 30, 7), at(2026, 11, 30, 16)), // old: no deduction
+      shift(at(2026, 12, 1, 7), at(2026, 12, 1, 11)),
+      shift(at(2026, 12, 1, 12), at(2026, 12, 1, 15)),
+      shift(at(2026, 12, 4, 7), at(2026, 12, 4, 16)), // Friday
+    ];
+    const range = { from: '2026-11-30', to: '2026-12-06' };
+    const r = buildReport(list, range, plainSettings(), at(2026, 12, 7));
+    expect(r.listedDays.map((d) => d.netMs)).toEqual([9 * HOUR, 6.5 * HOUR, 9 * HOUR]);
+    expect(r.total.breakMs).toBe(30 * MIN);
+    expect(r.total.netMs).toBe(24.5 * HOUR);
+  });
+
   it('handles the 25-hour DST day', () => {
     const night = shift(at(2026, 10, 24, 22), at(2026, 10, 25, 6));
     const r = buildReport([night], { from: '2026-10-24', to: '2026-10-25' }, plainSettings(), NOW);

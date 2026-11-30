@@ -19,7 +19,6 @@ describe('shiftFromForm', () => {
         date: '2026-10-14',
         start: '08:00',
         end: '16:30',
-        breaks: [{ id: 'b', start: '12:00', end: '12:30' }],
         note: ' x ',
       },
       base,
@@ -28,7 +27,6 @@ describe('shiftFromForm', () => {
     if (!res.ok) return;
     expect(res.shift.start).toEqual({ raw: at(2026, 10, 14, 8), rounded: at(2026, 10, 14, 8) });
     expect(res.shift.end!.rounded).toBe(at(2026, 10, 14, 16, 30));
-    expect(res.shift.breaks[0]!.end!.rounded).toBe(at(2026, 10, 14, 12, 30));
     expect(res.shift.source).toBe('manual');
     expect(res.shift.note).toBe('x');
   });
@@ -39,23 +37,18 @@ describe('shiftFromForm', () => {
         date: '2026-10-14',
         start: '22:00',
         end: '06:00',
-        breaks: [{ id: 'b', start: '02:00', end: '02:30' }],
         note: '',
       },
       base,
     );
     expect(res.ok && res.shift.end!.rounded).toBe(at(2026, 10, 15, 6));
-    expect(res.ok && res.shift.breaks[0]!.start.rounded).toBe(at(2026, 10, 15, 2));
-    expect(
-      isNextDay(
-        { date: '2026-10-14', start: '22:00', end: '06:00', breaks: [], note: '' },
-        '06:00',
-      ),
-    ).toBe(true);
+    expect(isNextDay({ date: '2026-10-14', start: '22:00', end: '06:00', note: '' }, '06:00')).toBe(
+      true,
+    );
   });
 
   it('end equal to start stays on the same day (zero-length, not 24h)', () => {
-    const f = { date: '2026-10-14', start: '13:30', end: '13:30', breaks: [], note: '' };
+    const f = { date: '2026-10-14', start: '13:30', end: '13:30', note: '' };
     const res = shiftFromForm(f, base);
     expect(res.ok && res.shift.end!.rounded).toBe(at(2026, 10, 14, 13, 30));
     expect(isNextDay(f, '13:30')).toBe(false);
@@ -63,7 +56,7 @@ describe('shiftFromForm', () => {
 
   it('applies rounding rules when asked', () => {
     const res = shiftFromForm(
-      { date: '2026-10-14', start: '07:47', end: '15:55', breaks: [], note: '' },
+      { date: '2026-10-14', start: '07:47', end: '15:55', note: '' },
       { ...base, rules: quarterHours, applyRounding: true },
     );
     expect(res.ok && res.shift.start).toEqual({
@@ -86,17 +79,28 @@ describe('shiftFromForm', () => {
     expect(res.ok && res.shift.id).toBe(s.id);
   });
 
+  it('keeps breaks of older versions, and moves them with the date', () => {
+    const s = shift(at(2026, 10, 14, 8), at(2026, 10, 14, 16), [
+      [at(2026, 10, 14, 12), at(2026, 10, 14, 12, 30)],
+    ]);
+    const same = shiftFromForm({ ...formFromShift(s), note: 'x' }, { ...base, existing: s });
+    expect(same.ok && same.shift.breaks).toEqual(s.breaks);
+    const moved = shiftFromForm(
+      { ...formFromShift(s), date: '2026-10-13' },
+      { ...base, existing: s },
+    );
+    expect(moved.ok && moved.shift.breaks[0]!.start.raw).toBe(at(2026, 10, 13, 12));
+    expect(moved.ok && moved.shift.breaks[0]!.end!.raw).toBe(at(2026, 10, 13, 12, 30));
+  });
+
   it('validates', () => {
-    const f = { date: '2026-10-14', start: '08:00', end: '16:00', breaks: [], note: '' };
+    const f = { date: '2026-10-14', start: '08:00', end: '16:00', note: '' };
     expect(shiftFromForm({ ...f, end: '' }, base)).toEqual({ ok: false, error: 'endRequired' });
     expect(shiftFromForm({ ...f, start: '25:00' }, base)).toEqual({ ok: false, error: 'invalid' });
     expect(shiftFromForm({ ...f, date: '2026-02-30' }, base)).toEqual({
       ok: false,
       error: 'invalid',
     });
-    expect(
-      shiftFromForm({ ...f, breaks: [{ id: 'b', start: '17:00', end: '17:30' }] }, base),
-    ).toEqual({ ok: false, error: 'breakOutside' });
     // a running shift may stay open
     expect(shiftFromForm({ ...f, end: '' }, { ...base, allowOpen: true }).ok).toBe(true);
   });

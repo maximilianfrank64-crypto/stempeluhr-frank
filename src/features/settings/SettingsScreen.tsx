@@ -6,14 +6,7 @@ import type { Settings, WeekDay } from '../../core/types';
 import { LANGUAGES, weekdayNames } from '../../i18n';
 import { useApp } from '../../store/appStore';
 import { currentLocation } from '../../sync/geo';
-import {
-  ConfirmDialog,
-  NumberField,
-  Section,
-  SelectField,
-  Switch,
-  TextField,
-} from '../../ui/components';
+import { ConfirmDialog, NumberField, Section, SelectField, TextField } from '../../ui/components';
 import { useSettings, useT } from '../../ui/hooks';
 import { navigate } from '../../ui/router';
 import {
@@ -138,34 +131,6 @@ export function SettingsScreen() {
           options={[1, 0, 6].map((d) => ({ value: d as WeekDay, label: days[d] ?? '' }))}
           onChange={(v) => set('weekStartsOn', v)}
         />
-      </Section>
-
-      <Section title={t('settings.work')} id="s-work">
-        <Switch
-          label={t('settings.autoBreak')}
-          help={t('settings.autoBreakHelp')}
-          checked={s.autoBreak.enabled}
-          onChange={(v) => set('autoBreak', { ...s.autoBreak, enabled: v })}
-        />
-        {s.autoBreak.enabled && (
-          <div className="indent">
-            <NumberField
-              label={t('settings.autoBreakMinutes')}
-              value={s.autoBreak.minutes}
-              min={0}
-              max={600}
-              onChange={(v) => set('autoBreak', { ...s.autoBreak, minutes: v })}
-            />
-            <NumberField
-              label={t('settings.autoBreakAfter')}
-              value={s.autoBreak.afterHours}
-              min={0}
-              max={24}
-              step={0.5}
-              onChange={(v) => set('autoBreak', { ...s.autoBreak, afterHours: v })}
-            />
-          </div>
-        )}
       </Section>
 
       <Section title={t('settings.exportDefaults')} id="s-export">

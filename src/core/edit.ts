@@ -1,8 +1,8 @@
-import { addDays, format } from 'date-fns';
+import { addDays, differenceInCalendarDays, format } from 'date-fns';
 import { dayKey, dayStart, isValidDayKey } from './periods';
 import { newId, normalizeShift } from './punch';
 import { exactStamp, makeStamp } from './rounding';
-import type { Break, RoundingRules, Shift, Stamp } from './types';
+import type { RoundingRules, Shift, Stamp } from './types';
 
 /** Editable form values. Times are local wall-clock "HH:mm". */
 export interface ShiftForm {
@@ -10,11 +10,10 @@ export interface ShiftForm {
   start: string;
   /** Empty only for the currently running shift. */
   end: string;
-  breaks: { id: string; start: string; end: string }[];
   note: string;
 }
 
-export type EditError = 'invalid' | 'endRequired' | 'tooLong' | 'breakOutside';
+export type EditError = 'invalid' | 'endRequired' | 'tooLong';
 
 const DAY_MS = 86_400_000;
 const hhmm = (ms: number) => format(ms, 'HH:mm');
@@ -24,17 +23,12 @@ export function formFromShift(shift: Shift): ShiftForm {
     date: dayKey(shift.start.rounded),
     start: hhmm(shift.start.rounded),
     end: shift.end ? hhmm(shift.end.rounded) : '',
-    breaks: shift.breaks.map((b) => ({
-      id: b.id,
-      start: hhmm(b.start.rounded),
-      end: b.end ? hhmm(b.end.rounded) : '',
-    })),
     note: shift.note,
   };
 }
 
 export function emptyForm(date: string): ShiftForm {
-  return { date, start: '09:00', end: '17:00', breaks: [], note: '' };
+  return { date, start: '09:00', end: '17:00', note: '' };
 }
 
 function parseTime(v: string): { h: number; m: number } | null {
@@ -98,26 +92,18 @@ export function shiftFromForm(
     if (end - start > DAY_MS) return { ok: false, error: 'tooLong' };
   }
 
-  const breaks: Break[] = [];
-  for (const b of form.breaks) {
-    if (b.start.trim() === '' && b.end.trim() === '') continue;
-    const bs = resolveTime(form.date, b.start, start);
-    if (bs === null) return { ok: false, error: 'invalid' };
-    const isOpen = b.end.trim() === '';
-    if (isOpen && end !== null) return { ok: false, error: 'invalid' };
-    const be = isOpen ? null : resolveTime(form.date, b.end, bs);
-    if (!isOpen && be === null) return { ok: false, error: 'invalid' };
-    if (bs < start || (end !== null && (be ?? bs) > end) || (end !== null && bs > end)) {
-      return { ok: false, error: 'breakOutside' };
-    }
-    const orig = existing?.breaks.find((x) => x.id === b.id);
-    breaks.push({
-      id: b.id || newId(),
-      start: stampFor(bs, orig?.start, rules.breakStart, applyRounding),
-      end: be === null ? null : stampFor(be, orig?.end, rules.breakEnd, applyRounding),
-    });
-  }
-  if (breaks.filter((b) => b.end === null).length > 1) return { ok: false, error: 'invalid' };
+  // Breaks recorded by older versions are not editable, but stay with their shift
+  // (and move along when its date changes).
+  const moved = existing ? differenceInCalendarDays(start, existing.start.rounded) : 0;
+  const move = (s: Stamp): Stamp =>
+    moved === 0
+      ? s
+      : { raw: addDays(s.raw, moved).getTime(), rounded: addDays(s.rounded, moved).getTime() };
+  const breaks = (existing?.breaks ?? []).map((b) => ({
+    ...b,
+    start: move(b.start),
+    end: b.end && move(b.end),
+  }));
 
   const shift: Shift = normalizeShift({
     id: existing?.id ?? newId(),

@@ -43,6 +43,13 @@ describe('sync', () => {
     expect(item).not.toHaveProperty('startRounded');
   });
 
+  it('from 2026-12-01 the sent hours follow the day rule over all shifts of the day', () => {
+    const a = shift(at(2026, 12, 1, 7), at(2026, 12, 1, 11));
+    const b = shift(at(2026, 12, 1, 12), at(2026, 12, 1, 15));
+    const item = shiftItem(a, plainSettings(), at(2026, 12, 1, 20), [a, b]);
+    expect(item).toMatchObject({ breakMinutes: 30, workedHours: 3.5 });
+  });
+
   it('Rapport: "no" is complete, "yes" needs hours and a description', () => {
     expect(rapportComplete(undefined)).toBe(false);
     expect(rapportComplete({ done: false })).toBe(true);

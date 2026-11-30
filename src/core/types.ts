@@ -50,7 +50,7 @@ export interface Shift {
   autoClosed?: boolean;
 }
 
-export type PunchStatus = 'off' | 'working' | 'break';
+export type PunchStatus = 'off' | 'working';
 
 export type TimeFormat = '24h' | '12h';
 export type Language = 'en' | 'de';
@@ -61,6 +61,7 @@ export type RangePreset =
   'today' | 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'thisYear' | 'all' | 'custom';
 export type DurationStyle = 'hm' | 'decimal';
 
+/** No longer shown in Settings; kept so days before DAY_RULE.from stay as they were. */
 export interface AutoBreakSettings {
   enabled: boolean;
   /** Minimum total break in minutes ... */
