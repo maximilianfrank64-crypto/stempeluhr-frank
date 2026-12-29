@@ -10,6 +10,7 @@ import { useNow, useSettings, useT } from '../../ui/hooks';
 import { Icon } from '../../ui/icons';
 import { needsPunchOutAnswers } from '../../core/sync';
 import { DayAddressField, DayNoteField, PunchOutDialog } from '../daynote/DayNote';
+import { LocationHint } from '../location/LocationHint';
 import { SyncStatus } from '../sync/SyncStatus';
 
 function StampTime({ stamp, timeFormat }: { stamp: Stamp; timeFormat: '12h' | '24h' }) {
@@ -71,6 +72,7 @@ export function HomeScreen() {
 
   return (
     <div className={`home state-${status}`}>
+      <LocationHint />
       <div className="status-pill" role="status" aria-live="polite">
         <span className="dot" aria-hidden="true" />
         {t(`status.${status}`)}

@@ -71,6 +71,31 @@ export const en = {
   'sync.locationDenied':
     'Location not allowed. Please allow location for Safari / this app in the phone settings.',
 
+  'location.off': 'Location is off. The office cannot see at which site you punch.',
+  'location.ask': 'Location is not allowed yet.',
+  'location.allow': 'Allow location',
+  'location.howTo': 'Show me how',
+  'location.title': 'Switch on location',
+  'location.why': 'Punching works anyway. To send the location too, switch it on once:',
+  'location.ios.1': 'Open the iPhone Settings.',
+  'location.ios.2':
+    'Tap “Privacy & Security”, then “Location Services”. Switch them on at the top.',
+  'location.ios.3': 'Tap “Safari Websites” in the list and choose “While Using the App”.',
+  'location.ios.4': 'Come back here and tap “Check now” below.',
+  'location.android.1': 'Open the phone settings, tap “Location” and switch it on.',
+  'location.android.2':
+    'Open Chrome. Tap the three dots at the top right, then “Settings”, “Site settings”, “Location”.',
+  'location.android.3':
+    'Is the time clock listed under “Not allowed”? Tap it and choose “Allow”.',
+  'location.android.4': 'Come back here and tap “Check now” below.',
+  'location.other.1': 'Allow location for this page in the browser settings.',
+  'location.other.2': 'Come back here and tap “Check now” below.',
+  'location.check': 'Check now',
+  'location.checking': 'Checking …',
+  'location.works': 'Location works.',
+  'location.stillOff': 'Location is still off.',
+  'location.noSignal': 'No signal right now. Try again outside.',
+
   'history.title': 'History',
   'history.day': 'Day',
   'history.week': 'Week',

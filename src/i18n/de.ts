@@ -73,6 +73,34 @@ export const de: Messages = {
   'sync.locationDenied':
     'Standort nicht erlaubt. Bitte in den Handy-Einstellungen den Standort für Safari bzw. diese App erlauben.',
 
+  'location.off': 'Standort ist aus. Das Büro sieht nicht, auf welcher Baustelle du stempelst.',
+  'location.ask': 'Der Standort ist noch nicht erlaubt.',
+  'location.allow': 'Standort erlauben',
+  'location.howTo': 'So geht es',
+  'location.title': 'Standort einschalten',
+  'location.why':
+    'Stempeln geht auch so. Damit der Standort mitgeht, schalte ihn einmal ein:',
+  'location.ios.1': 'Öffne die Einstellungen vom iPhone.',
+  'location.ios.2':
+    'Tippe auf „Datenschutz & Sicherheit“, dann „Ortungsdienste“. Schalte sie oben ein.',
+  'location.ios.3':
+    'Tippe in der Liste auf „Safari-Websites“ und wähle „Beim Verwenden der App“.',
+  'location.ios.4': 'Komm hierher zurück und tippe unten auf „Jetzt prüfen“.',
+  'location.android.1':
+    'Öffne die Einstellungen vom Handy, tippe auf „Standort“ und schalte ihn ein.',
+  'location.android.2':
+    'Öffne Chrome. Tippe oben rechts auf die drei Punkte, dann „Einstellungen“, „Website-Einstellungen“, „Standort“.',
+  'location.android.3':
+    'Steht die Stempeluhr unter „Nicht erlaubt“? Tippe sie an und wähle „Zulassen“.',
+  'location.android.4': 'Komm hierher zurück und tippe unten auf „Jetzt prüfen“.',
+  'location.other.1': 'Erlaube den Standort für diese Seite in den Einstellungen vom Browser.',
+  'location.other.2': 'Komm hierher zurück und tippe unten auf „Jetzt prüfen“.',
+  'location.check': 'Jetzt prüfen',
+  'location.checking': 'Prüfe …',
+  'location.works': 'Standort geht.',
+  'location.stillOff': 'Der Standort ist noch aus.',
+  'location.noSignal': 'Gerade kein Empfang. Versuch es draußen nochmal.',
+
   'history.title': 'Verlauf',
   'history.day': 'Tag',
   'history.week': 'Woche',

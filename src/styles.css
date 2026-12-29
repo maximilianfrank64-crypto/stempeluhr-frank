@@ -595,6 +595,17 @@ fieldset {
   border-color: var(--danger);
 }
 
+.home .banner,
+.home .dialog {
+  text-align: left;
+}
+.steps {
+  margin: 12px 0 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 10px;
+}
+
 .empty {
   display: grid;
   justify-items: center;
